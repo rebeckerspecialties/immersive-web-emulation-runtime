@@ -5,6 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { mat4 } from 'gl-matrix';
+
 /** Positive angular extents, in radians, from the optical axis. */
 export interface XRFieldOfView {
   angleLeft: number;
@@ -76,4 +78,21 @@ export function calculateVisibilityMaskBounds(
     width: Math.max(0, right - x),
     height: Math.max(0, bottom - y),
   };
+}
+
+/**
+ * Compute an off-axis (asymmetric) perspective projection matrix matching
+ * WebXR/OpenXR angular field-of-view tangents.
+ */
+export function computeAsymmetricProjectionMatrix(
+  out: mat4,
+  fov: XRFieldOfView,
+  near: number,
+  far: number,
+): mat4 {
+  const left = -Math.tan(fov.angleLeft) * near;
+  const right = Math.tan(fov.angleRight) * near;
+  const bottom = -Math.tan(fov.angleDown) * near;
+  const top = Math.tan(fov.angleUp) * near;
+  return mat4.frustum(out, left, right, bottom, top, near, far);
 }
