@@ -14,9 +14,29 @@ export {
   metaQuest3,
   metaQuestPro,
   metaVRGlasses,
+  oculusGo,
   oculusQuest1,
   metaVRGlassesVisibilityMask,
 } from './device/configs/headset/meta.js';
+export {
+  pico4,
+  pico4Ultra,
+  pico4VisibilityMask,
+} from './device/configs/headset/pico.js';
+export { htcViveXrElite } from './device/configs/headset/htc.js';
+export { samsungGalaxyXR } from './device/configs/headset/samsung.js';
+export {
+  appleVisionPro,
+  appleVisionProVisibilityMask,
+} from './device/configs/headset/apple.js';
+export {
+  xrealAura,
+  xrealAuraVisibilityMask,
+} from './device/configs/headset/xreal.js';
+export {
+  snapSpectacles,
+  snapSpectaclesVisibilityMask,
+} from './device/configs/headset/snap.js';
 export type {
   XRFieldOfView,
   XRVisibilityMask,
@@ -45,11 +65,18 @@ export type {
 
 // Controller Configs
 export {
+  oculusGoController,
   oculusTouchV2,
   oculusTouchV3,
   metaQuestTouchPro,
   metaQuestTouchPlus,
 } from './device/configs/controller/meta.js';
+export {
+  pico4Controller,
+  pico4UltraController,
+} from './device/configs/controller/pico.js';
+export { htcViveFocus3Controller } from './device/configs/controller/htc.js';
+export { samsungGalaxyXRController } from './device/configs/controller/samsung.js';
 export { generic } from './device/configs/controller/generic.js';
 
 // Controller / Gamepad Config Types
