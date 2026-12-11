@@ -94,6 +94,10 @@ export interface XRGPUProjectionLayerInit {
   textureType?: XRTextureType;
   scaleFactor?: number;
   clearOnAccess?: boolean;
+  /** Request multiview (single-pass stereo) presentation when supported. */
+  multiview?: boolean;
+  /** Request multisample count (e.g. 4); clamped to 1 when unsupported. */
+  sampleCount?: number;
 }
 
 const DEFAULT_EYE_WIDTH = 1280;
@@ -156,9 +160,12 @@ export class XRGPUProjectionLayer extends XRCompositionLayer {
     eyeWidth: number;
     eyeHeight: number;
     viewCount: number;
+    multiview: boolean;
+    sampleCount: number;
     colorTexture: XRGPUTextureLike;
     depthStencilTexture: XRGPUTextureLike | null;
     subImages: [XRGPUSubImage, XRGPUSubImage];
+    multiviewSubImage: XRGPUSubImage;
     fixedFoveation: number | null;
     destroyed: boolean;
   };
@@ -176,6 +183,8 @@ export class XRGPUProjectionLayer extends XRCompositionLayer {
       eyeWidth: number;
       eyeHeight: number;
       viewCount: number;
+      multiview: boolean;
+      sampleCount: number;
     },
   ) {
     super({ session, layout: LAYOUT_OF[options.textureType] });
@@ -244,6 +253,19 @@ export class XRGPUProjectionLayer extends XRCompositionLayer {
       });
     };
 
+    const multiviewSubImage = new XRGPUSubImage(
+      colorTexture,
+      depthStencilTexture,
+      new XRViewport(0, 0, options.eyeWidth, options.eyeHeight),
+      {
+        dimension: arrayed ? '2d-array' : '2d',
+        baseMipLevel: 0,
+        mipLevelCount: 1,
+        baseArrayLayer: 0,
+        arrayLayerCount: arrayed ? arrayLength : 1,
+      },
+    );
+
     this[P_GPU_PROJECTION_LAYER] = {
       binding,
       device,
@@ -255,9 +277,12 @@ export class XRGPUProjectionLayer extends XRCompositionLayer {
       eyeWidth: options.eyeWidth,
       eyeHeight: options.eyeHeight,
       viewCount: options.viewCount,
+      multiview: options.multiview,
+      sampleCount: options.sampleCount,
       colorTexture,
       depthStencilTexture,
       subImages: [buildSubImage(0), buildSubImage(1)],
+      multiviewSubImage,
       fixedFoveation: 0,
       destroyed: false,
     };
@@ -302,6 +327,14 @@ export class XRGPUProjectionLayer extends XRCompositionLayer {
 
   get scaleFactor(): number {
     return this[P_GPU_PROJECTION_LAYER].scaleFactor;
+  }
+
+  get multiview(): boolean {
+    return this[P_GPU_PROJECTION_LAYER].multiview;
+  }
+
+  get sampleCount(): number {
+    return this[P_GPU_PROJECTION_LAYER].sampleCount;
   }
 
   override destroy(): void {
@@ -350,6 +383,22 @@ export class XRGPUBinding {
     this[P_GPU_BINDING] = { session, device };
   }
 
+  get supportsMultiview(): boolean {
+    const { session, device } = this[P_GPU_BINDING];
+    return Boolean(
+      device.features?.has('view-instancing') ||
+      session[P_SESSION].device.emulateMultiview,
+    );
+  }
+
+  get supportsMultiviewMSAA(): boolean {
+    const { session, device } = this[P_GPU_BINDING];
+    return Boolean(
+      device.features?.has('multisample-array') ||
+      session[P_SESSION].device.emulateMultiviewMSAA,
+    );
+  }
+
   getPreferredColorFormat(): string {
     const nav = globalThis.navigator as
       | (Navigator & { gpu?: { getPreferredCanvasFormat?: () => string } })
@@ -393,6 +442,16 @@ export class XRGPUBinding {
         : init.depthStencilFormat;
     const textureUsage =
       init.textureUsage ?? XRGPU_TEXTURE_USAGE.RENDER_ATTACHMENT;
+    const multiview = Boolean(
+      init.multiview &&
+      textureType === 'texture-array' &&
+      this.supportsMultiview,
+    );
+    const requestedSamples = init.sampleCount ?? 1;
+    const sampleCount =
+      requestedSamples > 1 && (!multiview || this.supportsMultiviewMSAA)
+        ? Math.min(4, requestedSamples)
+        : 1;
 
     return new XRGPUProjectionLayer(session, this, device, {
       textureType,
@@ -403,7 +462,52 @@ export class XRGPUBinding {
       eyeWidth,
       eyeHeight,
       viewCount,
+      multiview,
+      sampleCount,
     });
+  }
+
+  getMultiviewSubImage(layer: XRGPUProjectionLayer): XRGPUSubImage {
+    const { session } = this[P_GPU_BINDING];
+    if (!this.supportsMultiview) {
+      throw new DOMException(
+        'Multiview is not supported on this XRGPUBinding.',
+        'NotSupportedError',
+      );
+    }
+    if (session[P_SESSION].ended) {
+      throw new DOMException(
+        'XRSession has already ended.',
+        'InvalidStateError',
+      );
+    }
+    const frame = session[P_SESSION].activeFrame;
+    if (!frame || !frame[P_FRAME].active || !frame[P_FRAME].animationFrame) {
+      throw new DOMException(
+        'getMultiviewSubImage may only be called inside an active XRFrame callback.',
+        'InvalidStateError',
+      );
+    }
+    if (
+      !(layer instanceof XRGPUProjectionLayer) ||
+      layer[P_COMPOSITION_LAYER].session !== session ||
+      layer[P_GPU_PROJECTION_LAYER].binding !== this
+    ) {
+      throw new DOMException(
+        'Layer was not created by this XRGPUBinding.',
+        'InvalidStateError',
+      );
+    }
+    if (layer[P_GPU_PROJECTION_LAYER].destroyed) {
+      throw new DOMException('Layer has been destroyed.', 'InvalidStateError');
+    }
+    if (layer[P_GPU_PROJECTION_LAYER].textureType !== 'texture-array') {
+      throw new DOMException(
+        'getMultiviewSubImage requires a texture-array projection layer.',
+        'InvalidStateError',
+      );
+    }
+    return layer[P_GPU_PROJECTION_LAYER].multiviewSubImage;
   }
 
   getViewSubImage(layer: XRGPUProjectionLayer, view: XRView): XRGPUSubImage {
