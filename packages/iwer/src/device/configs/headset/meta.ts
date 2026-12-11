@@ -12,6 +12,7 @@ import {
 import {
   metaQuestTouchPlus,
   metaQuestTouchPro,
+  oculusGoController,
   oculusTouchV2,
   oculusTouchV3,
 } from '../controller/meta.js';
@@ -40,6 +41,26 @@ export const metaVRGlassesVisibilityMask: XRVisibilityMask = {
   },
 };
 
+export const oculusGo: XRDeviceConfig = {
+  name: 'Oculus Go',
+  controllerConfig: oculusGoController,
+  supportedSessionModes: ['inline', 'immersive-vr'],
+  supportedFeatures: ['viewer', 'local', 'local-floor'],
+  supportedFrameRates: [60, 72],
+  isSystemKeyboardSupported: true,
+  internalNominalFrameRate: 60,
+  environmentBlendModes: {
+    ['immersive-vr']: XREnvironmentBlendMode.Opaque,
+  },
+  interactionMode: XRInteractionMode.WorldSpace,
+  userAgent:
+    'Mozilla/5.0 (Linux; Android 7.1.2; Pacific Build/NJH47F) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/15.0.0.0 Chrome/90.0.4430.210 Mobile VR Safari/537.36',
+  recommendedEyeWidth: 1280,
+  recommendedEyeHeight: 1440,
+  defaultIpd: 0.064,
+  defaultFovY: degrees(90),
+};
+
 export const oculusQuest1: XRDeviceConfig = {
   name: 'Oculus Quest 1',
   controllerConfig: oculusTouchV2,
@@ -64,6 +85,8 @@ export const oculusQuest1: XRDeviceConfig = {
   interactionMode: XRInteractionMode.WorldSpace,
   userAgent:
     'Mozilla/5.0 (X11; Linux x86_64; Quest 1) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36',
+  recommendedEyeWidth: 1216,
+  recommendedEyeHeight: 1344,
 };
 
 export const metaQuest2: XRDeviceConfig = {
@@ -92,6 +115,8 @@ export const metaQuest2: XRDeviceConfig = {
   interactionMode: XRInteractionMode.WorldSpace,
   userAgent:
     'Mozilla/5.0 (X11; Linux x86_64; Quest 2) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36',
+  recommendedEyeWidth: 1440,
+  recommendedEyeHeight: 1584,
 };
 
 export const metaQuestPro: XRDeviceConfig = {
@@ -122,6 +147,8 @@ export const metaQuestPro: XRDeviceConfig = {
   interactionMode: XRInteractionMode.WorldSpace,
   userAgent:
     'Mozilla/5.0 (X11; Linux x86_64; Quest Pro) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36',
+  recommendedEyeWidth: 1536,
+  recommendedEyeHeight: 1600,
 };
 
 export const metaQuest3: XRDeviceConfig = {
@@ -151,6 +178,8 @@ export const metaQuest3: XRDeviceConfig = {
   interactionMode: XRInteractionMode.WorldSpace,
   userAgent:
     'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36',
+  recommendedEyeWidth: 2064,
+  recommendedEyeHeight: 2208,
 };
 
 /** Quest-compatible input/runtime profile with Meta VR Glasses' narrower view mask. */

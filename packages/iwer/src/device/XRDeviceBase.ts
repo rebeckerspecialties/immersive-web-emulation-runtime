@@ -132,6 +132,14 @@ export interface XRDeviceConfig {
   userAgent: string;
   /** Optional per-eye angular mask used to preview a narrower headset FOV. */
   visibilityMask?: XRVisibilityMask;
+  /** Recommended per-eye framebuffer width in pixels. */
+  recommendedEyeWidth?: number;
+  /** Recommended per-eye framebuffer height in pixels. */
+  recommendedEyeHeight?: number;
+  /** Default interpupillary distance in meters for this headset. */
+  defaultIpd?: number;
+  /** Default vertical field of view in radians for this headset. */
+  defaultFovY?: number;
 }
 
 export interface XRDeviceOptions {
@@ -328,6 +336,8 @@ export class XRDeviceBase {
     visibilityMask?: XRVisibilityMask;
     visibilityMaskEnabled: boolean;
     visibilityMaskCanvas?: HTMLCanvasElement;
+    recommendedEyeWidth?: number;
+    recommendedEyeHeight?: number;
     controllers: { [key in XRHandedness]?: XRController };
     hands: { [key in XRHandedness]?: XRHandInput };
     gaze?: XRGazeInput;
@@ -497,17 +507,23 @@ export class XRDeviceBase {
         deviceOptions.frameClearEnabled ?? DEFAULTS.frameClearEnabled,
       shouldDrawEnvironment:
         deviceOptions.shouldDrawEnvironment ?? DEFAULTS.shouldDrawEnvironment,
-      ipd: deviceOptions.ipd ?? DEFAULTS.ipd,
-      fovy: deviceOptions.fovy ?? DEFAULTS.fovy,
+      ipd: deviceOptions.ipd ?? deviceConfig.defaultIpd ?? DEFAULTS.ipd,
+      fovy: deviceOptions.fovy ?? deviceConfig.defaultFovY ?? DEFAULTS.fovy,
       visibilityMask,
       visibilityMaskEnabled:
         Boolean(visibilityMask) &&
         (deviceOptions.visibilityMaskEnabled ?? true),
       visibilityMaskCanvas,
+      recommendedEyeWidth: deviceConfig.recommendedEyeWidth,
+      recommendedEyeHeight: deviceConfig.recommendedEyeHeight,
       controllers,
       hands,
       gaze,
-      primaryInputMode: 'controller',
+      primaryInputMode:
+        !controllerConfig &&
+        deviceConfig.supportedFeatures.includes('hand-tracking')
+          ? 'hand'
+          : 'controller',
       hostInput: null,
       pendingReferenceSpaceReset: false,
       visibilityState: 'visible',
@@ -1377,6 +1393,17 @@ export class XRDeviceBase {
 
   get name() {
     return this[P_DEVICE].name;
+  }
+
+  get recommendedEyeResolution():
+    | { width: number; height: number }
+    | undefined {
+    const width = this[P_DEVICE].recommendedEyeWidth;
+    const height = this[P_DEVICE].recommendedEyeHeight;
+    if (width && height) {
+      return { width, height };
+    }
+    return undefined;
   }
 
   grantOfferedSession(): void {

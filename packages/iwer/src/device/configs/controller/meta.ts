@@ -165,3 +165,27 @@ export const metaQuestTouchPlus: XRControllerConfig = {
     },
   },
 };
+
+const oculusGoGamepadConfig: GamepadConfig = {
+  mapping: GamepadMappingType.XRStandard,
+  buttons: [
+    { id: 'trigger', type: 'analog', eventTrigger: 'select' },
+    null,
+    { id: 'touchpad', type: 'binary' },
+  ],
+  axes: [
+    { id: 'touchpad', type: 'x-axis' },
+    { id: 'touchpad', type: 'y-axis' },
+  ],
+};
+
+export const oculusGoController: XRControllerConfig = {
+  profileId: 'oculus-go',
+  fallbackProfileIds: ['generic-trigger-touchpad'],
+  layout: {
+    right: {
+      gamepad: oculusGoGamepadConfig,
+      numHapticActuators: 0,
+    },
+  },
+};
