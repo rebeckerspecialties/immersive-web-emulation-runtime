@@ -90,6 +90,11 @@ import {
   XRProjectionLayer,
   XRWebGLSubImage,
 } from '../layers/XRProjectionLayer.js';
+import {
+  XRGPUBinding,
+  XRGPUProjectionLayer,
+  XRGPUSubImage,
+} from '../gpu/XRGPUBinding.js';
 import { XRCylinderLayer, XRQuadLayer } from '../layers/XRContentLayer.js';
 import {
   calculateVisibilityMaskBounds,
@@ -1051,6 +1056,13 @@ export class XRDeviceBase {
       setGlobal('XRMediaBinding', undefined);
     }
     setGlobal('XRWebGLBinding', XRWebGLBinding);
+    setGlobal('XRGPUBinding', XRGPUBinding);
+    setGlobal('XRGPUSubImage', XRGPUSubImage);
+    setGlobal('XRGPUProjectionLayer', XRGPUProjectionLayer);
+    if (!polyfillLayers) {
+      setGlobal('XRCompositionLayer', XRCompositionLayer);
+      setGlobal('XRProjectionLayer', XRProjectionLayer);
+    }
   }
 
   /** The host backend in host mode, undefined when emulating. */
